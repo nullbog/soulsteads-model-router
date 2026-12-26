@@ -1,5 +1,7 @@
 # Soulsteads Model Router
 
+🌐 [English](README.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Bahasa Indonesia](README.id.md) · [Русский](README.ru.md) · [Français](README.fr.md)
+
 ![Model Router — One endpoint for your models.](assets/masthead.svg)
 
 **[Setup](docs/SETUP.md) · [Routing](docs/ROUTING.md) · [All guides](docs/README.md)**
