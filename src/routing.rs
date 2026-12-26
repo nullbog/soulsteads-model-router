@@ -294,9 +294,16 @@ pub(super) fn select_route(
     affinity_key: Option<&[u8; 32]>,
     allowed_routes: &[String],
     cloud_allowed: bool,
+    queue_window: Option<(Instant, Duration)>,
 ) -> Option<SelectedRoute> {
+    // Check within the selection lock and again after obtaining a permit:
+    // executor delay or lock contention must not admit expired queued work.
+    let queue_expired = || queue_window.is_some_and(|(since, wait)| since.elapsed() >= wait);
     // Serialize the utilization snapshot, tie rotation, and physical admission.
     let mut selection = runtime.selection.lock().unwrap();
+    if queue_expired() {
+        return None;
+    }
     let now = Instant::now();
     let lease_duration = Duration::from_secs(runtime.policy.config.affinity_lease_seconds);
     if now.duration_since(selection.last_prune) >= Duration::from_secs(60) {
@@ -429,6 +436,9 @@ pub(super) fn select_route(
                 }
             });
         if let Ok(permit) = runtime.semaphores[idx].clone().try_acquire_owned() {
+            if queue_expired() {
+                return None;
+            }
             selection.sequence += 1;
             selection.last_selected[idx] = selection.sequence;
             if let Some(key) = affinity_key {

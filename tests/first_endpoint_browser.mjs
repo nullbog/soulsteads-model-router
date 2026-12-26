@@ -62,6 +62,13 @@ try {
     assert.equal(await context.inputValue(), "");
     await model.selectOption(endpoint.model);
     assert.equal(await context.inputValue(), String(endpoint.context_limit));
+    // A prior model's reported maximum must never carry over to an unlabeled
+    // model; the operator must supply a tested context for that model.
+    await model.selectOption(second);
+    assert.equal(await context.inputValue(), "");
+    assert.equal(await context.evaluate(input => input.checkValidity()), false);
+    await model.selectOption(endpoint.model);
+    assert.equal(await context.inputValue(), String(endpoint.context_limit));
     await page.unroute(discovery);
     await url.fill(`${endpoint.base_url}/changed`);
     assert.equal(await panel.locator("#first-endpoint-model").inputValue(), "", "editing the URL invalidates the selection");

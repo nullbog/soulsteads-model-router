@@ -38,16 +38,97 @@ static PROVIDER: std::sync::OnceLock<opentelemetry_sdk::trace::SdkTracerProvider
 
 /// Flushes and stops the span exporter. Call once, as the process exits.
 #[cfg(feature = "otel")]
-pub(crate) fn shutdown() {
-    if let Some(provider) = PROVIDER.get()
-        && let Err(error) = provider.shutdown()
-    {
-        eprintln!("OpenTelemetry shutdown did not flush cleanly: {error}");
+pub(crate) async fn shutdown() {
+    if let Some(provider) = PROVIDER.get() {
+        if !shutdown_provider(provider.clone()).await {
+            eprintln!("OpenTelemetry shutdown did not flush cleanly");
+        }
+    }
+}
+
+#[cfg(feature = "otel")]
+async fn shutdown_provider(provider: opentelemetry_sdk::trace::SdkTracerProvider) -> bool {
+    // Don't block the runtime responsible for tonic I/O while waiting for
+    // the SDK's bounded shutdown.
+    matches!(
+        tokio::task::spawn_blocking(move || provider.shutdown()).await,
+        Ok(Ok(()))
+    )
+}
+
+#[cfg(all(test, feature = "otel"))]
+mod tests {
+    use super::*;
+    use opentelemetry::trace::{Span, Tracer, TracerProvider};
+    use opentelemetry_sdk::{
+        error::{OTelSdkError, OTelSdkResult},
+        trace::{
+            BatchConfigBuilder, BatchSpanProcessor, Sampler, SdkTracerProvider, SpanData,
+            SpanExporter,
+        },
+    };
+    use std::{
+        sync::{Arc, Mutex},
+        time::Duration,
+    };
+
+    #[derive(Debug)]
+    struct RuntimeExporter {
+        runtime: tokio::runtime::Handle,
+        recorded: Arc<Mutex<Vec<String>>>,
+    }
+
+    impl SpanExporter for RuntimeExporter {
+        async fn export(&self, batch: Vec<SpanData>) -> OTelSdkResult {
+            let recorded = self.recorded.clone();
+            // Like a network transport, this exporter needs the live Tokio
+            // runtime to make progress. It sends no data outside the fixture.
+            self.runtime
+                .spawn(async move {
+                    recorded
+                        .lock()
+                        .unwrap()
+                        .extend(batch.into_iter().map(|span| span.name.into_owned()));
+                })
+                .await
+                .map_err(|_| OTelSdkError::InternalFailure("fixture runtime unavailable".into()))
+        }
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn otel_shutdown_flushes_pending_spans_with_runtime_alive() {
+        let recorded = Arc::new(Mutex::new(Vec::new()));
+        let exporter = RuntimeExporter {
+            runtime: tokio::runtime::Handle::current(),
+            recorded: recorded.clone(),
+        };
+        let processor = BatchSpanProcessor::builder(exporter)
+            .with_batch_config(
+                BatchConfigBuilder::default()
+                    .with_scheduled_delay(Duration::from_secs(60))
+                    .with_max_queue_size(64)
+                    .with_max_export_batch_size(32)
+                    .build(),
+            )
+            .build();
+        let provider = SdkTracerProvider::builder()
+            .with_sampler(Sampler::AlwaysOn)
+            .with_span_processor(processor)
+            .build();
+        let mut span = provider.tracer("router-test").start("pending-fixture-span");
+        assert!(span.is_recording());
+        span.end();
+        assert!(
+            recorded.lock().unwrap().is_empty(),
+            "batch must still be pending before shutdown"
+        );
+        assert!(shutdown_provider(provider).await);
+        assert_eq!(*recorded.lock().unwrap(), ["pending-fixture-span"]);
     }
 }
 
 #[cfg(not(feature = "otel"))]
-pub(crate) fn shutdown() {}
+pub(crate) async fn shutdown() {}
 
 #[cfg(not(feature = "otel"))]
 pub(crate) fn layer<S>() -> Option<tracing_subscriber::fmt::Layer<S>>

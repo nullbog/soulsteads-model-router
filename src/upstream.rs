@@ -283,6 +283,16 @@ pub(super) async fn forward_validated(
     let expected_choices = request["n"].as_u64().unwrap_or(1);
     let mut tried = Vec::new();
     let mut queue_started: Option<Instant> = None;
+    let queue_wait = Duration::from_millis(runtime.queue_wait_ms.load(Ordering::Relaxed));
+    let capacity_error = || {
+        runtime.rejects.fetch_add(1, Ordering::Relaxed);
+        crate::audit::rejection("no_serving_capacity");
+        json_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "no_serving_capacity",
+            "No compatible serving route has capacity",
+        )
+    };
     let mut last_failure: Option<UpstreamFailure> = None;
     let policy = &runtime.policy.config.retry_policy;
     let budget = runtime
@@ -316,6 +326,9 @@ pub(super) async fn forward_validated(
                 "Insufficient request deadline remaining for another attempt",
             ));
         }
+        if queue_started.is_some_and(|since| since.elapsed() >= queue_wait) {
+            return Err(capacity_error());
+        }
         let selected = match select_route(
             runtime,
             alias_name,
@@ -327,13 +340,13 @@ pub(super) async fn forward_validated(
             affinity,
             &credential.allowed_routes,
             credential.cloud_allowed,
+            queue_started.map(|since| (since, queue_wait)),
         ) {
             Some(candidate) => candidate,
             None => {
                 // Capacity queue: wait briefly for a slot instead of instant
                 // 503. Fairness jitter spreads retries by credential so one
                 // looping client does not win every freed slot.
-                let wait_ms = runtime.queue_wait_ms.load(Ordering::Relaxed);
                 let at_capacity = alias.routes.iter().any(|entry| {
                     entry.enabled
                         && (credential.allowed_routes.is_empty()
@@ -359,10 +372,13 @@ pub(super) async fn forward_validated(
                                     ) == Some("full")
                             })
                 });
-                if tried.is_empty() && at_capacity && wait_ms > 0 {
+                if tried.is_empty() && at_capacity && !queue_wait.is_zero() {
                     let first_poll = queue_started.is_none();
                     let since = *queue_started.get_or_insert_with(Instant::now);
-                    if since.elapsed() < Duration::from_millis(wait_ms) {
+                    if let Some(left) = queue_wait
+                        .checked_sub(since.elapsed())
+                        .filter(|left| !left.is_zero())
+                    {
                         if first_poll {
                             crate::audit::rejection("queued_for_capacity");
                         }
@@ -371,7 +387,7 @@ pub(super) async fn forward_validated(
                         credential.name.hash(&mut hasher);
                         credential.class.hash(&mut hasher);
                         let jitter = Duration::from_millis((hasher.finish() % 4) * 100);
-                        let pause = Duration::from_millis(250) + jitter;
+                        let pause = (Duration::from_millis(250) + jitter).min(left);
                         // Never queue past the request's total deadline.
                         let pause = policy
                             .remaining(budget, started)
@@ -380,20 +396,12 @@ pub(super) async fn forward_validated(
                         continue;
                     }
                 }
-                return Err(last_failure.map_or_else(
-                    || {
-                        runtime.rejects.fetch_add(1, Ordering::Relaxed);
-                        crate::audit::rejection("no_serving_capacity");
-                        json_error(
-                            StatusCode::SERVICE_UNAVAILABLE,
-                            "no_serving_capacity",
-                            "No compatible serving route has capacity",
-                        )
-                    },
-                    UpstreamFailure::response,
-                ));
+                return Err(last_failure.map_or_else(capacity_error, UpstreamFailure::response));
             }
         };
+        // Queueing only governs admission before the first attempt. Once
+        // admitted, normal retry and total-deadline rules remain authoritative.
+        queue_started = None;
         let idx = selected.idx;
         let candidate = &runtime.policy.routes[idx];
         let Some(timeout) =

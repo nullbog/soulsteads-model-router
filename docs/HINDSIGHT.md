@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+If you need explicit memory actions, use this guide to connect an existing Hindsight server to authorized workloads. If you only need inference, skip this integration.
+
+**On this page:** [Operator configuration](#operator-configuration) · [Status and read-only checks](#status-and-read-only-checks) · [Explicit authenticated HTTP API](#explicit-authenticated-http-api) · [Hindsight using Soulsteads Router models](#hindsight-using-soulsteads-router-models) · [Verification](#verification)
+
 Soulsteads Router can expose **explicit** retain, recall and reflect operations backed by
 an existing Hindsight HTTP server. The integration is disabled by default.
 Hindsight is not an inference dependency: Soulsteads Router never calls memory from chat,

@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use this page to configure an explicitly authorized native Copilot route. Choose the provider configuration, authenticate as the operator and check the API limits before exposing the route to a client.
+
+**On this page:** [Configuration](#configuration) · [Authentication](#authentication) · [Protocol and limits](#protocol-and-limits)
+
 Soulsteads Router can send OpenAI-compatible Chat Completions and Responses requests directly to GitHub Copilot. This provider is configured separately from ordinary routes; it does not relax generic route URL policy or depend on LiteLLM.
 
 ## Configuration

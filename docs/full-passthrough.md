@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Consider this mode only after deciding that the caller/backend, rather than managed routing, should enforce the limits. Read what remains enforced and what is bypassed before using the configuration example.
+
+**On this page:** [What stays enforced](#what-stays-enforced) · [What is bypassed](#what-is-bypassed) · [Configure explicitly](#configure-explicitly) · [Mixed credentials and observability](#mixed-credentials-and-observability)
+
 Passthrough pins an authorized alias to one configured backend and forwards its
 response without interpreting it. Use it only when your caller/backend controls
 supply the limits that managed routing would otherwise enforce.

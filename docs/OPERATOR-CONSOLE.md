@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use the console to inspect routes, draft configuration changes and sign in as an operator. Its credential and listener are separate from inference traffic. Do not use an inference API key to sign in.
+
+**On this page:** [Choose the sign-in method](#choose-the-sign-in-method) · [Browser onboarding](#browser-onboarding) · [CLI onboarding without a browser](#cli-onboarding-without-a-browser) · [Find the backend behind a model alias](#find-the-backend-behind-a-model-alias) · [Visualize and draft routing policies](#visualize-and-draft-routing-policies) · [Review and activate staged routing changes](#review-and-activate-staged-routing-changes) · [Private HTTPS or SSH access](#private-https-or-ssh-access)
+
 The operator console listens on loopback, separately from the inference API. Running it is optional. Set `SOULSTEADS_ROUTER_DASHBOARD_PORT` and `SOULSTEADS_ROUTER_DASHBOARD_STATE_DIR` together. Choose a **nonexistent** state directory under a trusted, writable parent for first run. The service creates the private directory and a one-time `setup-code` file; it does not initialize an existing empty directory. If initialized state is damaged, restore it from backup rather than trying to reinitialize it.
 
 ## Choose the sign-in method
@@ -10,7 +14,12 @@ Set `SOULSTEADS_ROUTER_DASHBOARD_AUTH` to `key`, `password`, or `both` (default)
 
 ## Browser onboarding
 
-Open `/dashboard` at the console's configured origin, enter the **One-time enrollment code**, and complete setup. If you choose key onboarding, the browser generates the key locally. Save it in your password manager, then select **I saved my key**. Only then does the browser send a verifier to the router. If you leave before confirming, you can start again with the same enrollment code. If the response is lost after confirmation, reload the page: if setup completed, sign in with your saved key. The router never receives the plaintext key during setup. The enrollment code cannot sign in, and the operator key cannot authorize inference. Sign in with the key or configured username/password to receive a browser session. The key can also authenticate a read-only request to the console listener's `/dashboard/status` using an `Authorization: Bearer` header.
+1. Open `/dashboard` at the configured console origin and enter the **One-time enrollment code**.
+2. Choose a sign-in method. If you choose **Username and password**, enter those credentials and select **Create account**. This completes password-only setup; there is no key confirmation.
+3. If you choose **Operator key** or **Key and password**, select **Complete setup**. The browser generates the operator key locally. Save it in your password manager, then select **I saved my key**. Only then does the browser send a verifier to the router. The plaintext key never reaches the router during setup.
+4. Sign in using your chosen key or username/password to receive a browser session. The enrollment code cannot sign in, and the operator key cannot authorize inference.
+
+**If interrupted:** before key confirmation, start again with the same enrollment code. If the response is lost after password creation or key confirmation, reload to check whether setup completed. If it did, sign in with the credential you created. The key can also authenticate a read-only console `/dashboard/status` request using an `Authorization: Bearer` header.
 
 ## CLI onboarding without a browser
 
@@ -59,9 +68,19 @@ In **Inspect route**, expand **Why this model?** to see the latest routed manage
 
 Open **Routing policies** to compare rules in order, with separate columns for each rule, its match conditions, and its target. Active policies show ordered rules, local judging (if enabled), and the default. Shadow policies serve the default and show rule matches only as advice. Local and cloud decision candidates appear in separate groups. These are configuration paths, not evidence that an individual credential can use a target or that a particular request ran there.
 
-The routing flow is shown first. Expand **Detailed selection order** for the rule table and candidate details. Expand **Preview a request** to change the sample request's credential class, endpoint, size, and features. The preview highlights the configured path for that shape, or the serving baseline in shadow mode. It does not run a model or evaluate private text matches. When a private text condition makes an active path indeterminate, no path is highlighted. Expand **Access & policy details** to see the policy identity and which credentials have the virtual-alias grant. These are not target grants.
+Use the routing diagram in this order:
 
-In a signed-in operator console session, choose **New routing policy draft**. The visual editor shows the request, ordered rules, model targets and decision/default branch as you work. Change routing mode and default target, add, remove or reorder rules, and choose each destination directly on the diagram. Select **Edit conditions** to reach the detailed rule fields. You can also configure a managed local decision model, its candidate aliases, timeout, and guidance. Switching to Shadow keeps these settings in the export but never calls the model. To remove them, clear **Configure local decision model**. A draft does not create backend connections or credentials.
+1. Read the flow, then expand **Detailed selection order** for rules and candidates.
+2. Expand **Preview a request** and change the sample credential class, endpoint, size and features. The preview highlights the configured path for that shape, or the serving baseline in shadow mode. It does not run a model or evaluate private text matches. If a private condition makes the active path indeterminate, no path is highlighted.
+3. Expand **Access & policy details** to see the policy identity and credentials with the virtual-alias grant. These are not target grants.
+
+To draft a policy in a signed-in operator session:
+
+1. Choose **New routing policy draft**. The visual editor shows the request, ordered rules, model targets and decision/default branch as you work.
+2. Change mode or default target, add/remove/reorder rules and choose each destination on the diagram. Select **Edit conditions** for the detailed rule fields.
+3. Optionally configure a managed local decision model, its candidate aliases, timeout and guidance. Switching to Shadow keeps the settings in the export but never calls the model. To remove them, clear **Configure local decision model**.
+
+A draft does not create backend connections or credentials.
 
 For an existing policy, **Edit visual draft** pre-fills the current configuration only when the displayed projection can be copied without losing any fields. When the policy uses private matchers, hidden judge guidance or conditions the form cannot represent, **Start replacement draft** instead starts with only the alias. Re-enter everything you want to retain. If a copied policy changes while the draft is open, discard it and open a fresh one before validating.
 

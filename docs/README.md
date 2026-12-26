@@ -2,8 +2,6 @@
 
 **[Model Router](../README.md)**  /  [Start here](../README.md#before-you-start)
 
-- [Native Codex provider](CODEX.md): opt-in authentication, permissions and offline-test boundary.
-
 Start with the [project README](../README.md) for the overview. The public guides
 below describe the current source contract, not the state of a particular
 installation. The gateway package remains `soulsteads-router` and ships the
@@ -16,9 +14,17 @@ installation. The gateway package remains `soulsteads-router` and ships the
 2. [Setup](SETUP.md): build it, prepare a private policy/key, and verify a request.
 3. [Operations](OPERATIONS.md): inspect live status and update safely.
 4. [Debian package](DEBIAN.md): build and install the `.deb`.
+5. [First model server](FIRST-RUN.md): initialize an empty Router with the current source build; separate from the pinned release.
+6. [Operator quickstart](OPERATOR-QUICKSTART.md): understand what the router does and choose your setup path.
+7. [Container deployment](containers.md): private Docker or Podman setup.
 
 ## Operators
 
+- [Operator console](OPERATOR-CONSOLE.md): enroll a local operator, inspect models, draft and explicitly activate policies.
+- [Native Codex provider](CODEX.md): opt-in authentication, permissions and offline-test boundary.
+- [Native Copilot provider](COPILOT.md): opt-in configuration and authentication.
+- [Speech and transcription](AUDIO-API.md) and [audio embeddings](AUDIO-EMBEDDINGS.md): separate audio workflows and their limits.
+- [Hindsight](HINDSIGHT.md): optional explicitly authorized memory operations.
 - [Rules and decision-model routing](ROUTING.md): explicit local/cloud selection,
   bounded local judges, permissions and failure behavior.
 - [Observed compatibility](QUALIFICATION.md): bounded client observations and a
@@ -39,6 +45,8 @@ installation. The gateway package remains `soulsteads-router` and ships the
   and reference patches. None is required for the minimal text setup.
 
 ## Contributors and maintainers
+
+[Architecture](ARCHITECTURE.md) explains the policy, dispatch and stream ownership boundaries.
 
 [Development and release checks](DEVELOPMENT.md) covers source boundaries,
 tests, known fixture failures, licensing, and publication/privacy gates.

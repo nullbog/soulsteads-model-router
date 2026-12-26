@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+**Goal:** transfer one tested workload, not every client at once. Keep the original gateway available while you qualify a parallel one and canary the first switch.
+
+**On this page:** [Upgrade the router name](#upgrade-the-router-name) · [1. Inventory the client contract](#1-inventory-the-client-contract) · [2. Start a parallel gateway](#2-start-a-parallel-gateway) · [3. Verify before switching traffic](#3-verify-before-switching-traffic) · [4. Canary one workload](#4-canary-one-workload) · [5. Roll back or expand deliberately](#5-roll-back-or-expand-deliberately)
+
 Move one local-model workload at a time. Soulsteads Model Router is not a
 universal replacement for an existing OpenAI-compatible gateway. It builds as
 `soulsteads-router`; changing a client's base URL alone does not establish compatibility.
@@ -13,7 +17,7 @@ its configuration and telemetry interfaces. Before deploying it:
 
 - Back up the existing policy and provider credential stores. Move or copy
   them securely to the `soulsteads-router` configuration directory (normally
-  `${XDG_CONFIG_HOME:-$HOME/.config}/soulsteads-router`), preserving ownership and
+  `$HOME/.soulsteads/router`), preserving ownership and
   permissions, or keep explicit paths. Check absolute paths in the policy and
   generated or hand-written units. Validate the new policy path with
   `soulsteads-router --check-config` before switching services.

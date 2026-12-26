@@ -2708,6 +2708,34 @@ async fn full_route_is_queued_until_a_lane_frees() {
 }
 
 #[tokio::test]
+async fn queue_expiry_refuses_lane_released_after_deadline() {
+    let reply = json!({"model":"fixture","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"ok"}}]});
+    let routes = vec![mock_route(reply).await];
+    let (_dir, runtime, headers) = fixture(&routes, "chat");
+    runtime.queue_wait_ms.store(40, Ordering::Relaxed);
+    let held = runtime.semaphores[0].clone().try_acquire_owned().unwrap();
+    let request = invoke(runtime.clone(), headers.clone(), "chat", json!({}));
+    tokio::pin!(request);
+    // Poll the actual handler into its capacity wait, then deliberately do
+    // not poll again until the configured queue window has elapsed. This
+    // simulates a delayed executor without relying on a particular jitter.
+    assert!(futures_util::poll!(&mut request).is_pending());
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    drop(held);
+    let response = request.await;
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(routes[0].calls.load(Ordering::Relaxed), 0);
+    // A new request is independently eligible now that capacity is free.
+    assert_eq!(
+        invoke(runtime.clone(), headers, "chat", json!({}))
+            .await
+            .status(),
+        StatusCode::OK
+    );
+    assert_eq!(routes[0].calls.load(Ordering::Relaxed), 1);
+}
+
+#[tokio::test]
 async fn missing_capability_logs_exact_safe_enums_with_request_id() {
     let routes = vec![mock_route(json!({})).await];
     let (_dir, runtime, _headers) = fixture(&routes, "chat");
@@ -2736,7 +2764,8 @@ async fn missing_capability_logs_exact_safe_enums_with_request_id() {
                 &[],
                 None,
                 &[],
-                false
+                false,
+                None,
             )
             .is_none()
         );

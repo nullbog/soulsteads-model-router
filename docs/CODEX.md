@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use this guide only when you deliberately want to register a native Codex route. The local CLI account, router workload key, route policy and consumer requirements are separate decisions.
+
+**On this page:** [Preferred authentication: read-only reuse of Codex CLI login](#preferred-authentication-read-only-reuse-of-codex-cli-login) · [Configuration and default denial](#configuration-and-default-denial) · [Operator authentication](#operator-authentication) · [API contract and limitations](#api-contract-and-limitations) · [Metrics](#metrics) · [Network and verification boundary](#network-and-verification-boundary)
+
 ## Preferred authentication: read-only reuse of Codex CLI login
 
 With Codex enabled, `auth_source: auto` is the default. If legacy `account_file`

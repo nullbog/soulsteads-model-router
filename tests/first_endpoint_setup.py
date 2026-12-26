@@ -44,7 +44,7 @@ def manage(path, payload, cookie=None):
 
 
 @contextlib.contextmanager
-def start(binary, directory, *, onboarding=True):
+def start(binary, directory, *, onboarding=True, termination=signal.SIGINT):
     env = dict(os.environ)
     env.pop("SOULSTEADS_ROUTER_DASHBOARD_AUTH", None)
     env.update(SOULSTEADS_ROUTER_DASHBOARD_PORT="4012",
@@ -69,12 +69,14 @@ def start(binary, directory, *, onboarding=True):
             yield
         finally:
             if child.poll() is None:
-                child.send_signal(signal.SIGINT)
+                child.send_signal(termination)
                 try:
                     child.wait(timeout=6)
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(timeout=5)
+        assert child.returncode == 0, "Router must shut down cleanly"
+        assert not (directory / "config.yaml.policy.sock").exists(), "policy control socket must be cleaned up"
 
 
 def catalog(key):
@@ -156,7 +158,11 @@ def local_save_rechecks_live_model(cookie, config, endpoint):
 
 
 def run(binary, parent, port):
-    state = parent / "browser-router"
+    home = parent / "user"
+    state = home / ".soulsteads" / "router"
+    home.mkdir(mode=0o700)
+    status_env = dict(os.environ, HOME=str(home))
+    status_env.pop("SOULSTEADS_ROUTER_CONFIG", None)
     endpoint = {"alias": "local-chat", "base_url": f"http://127.0.0.1:{port}/v1",
                 "model": MODEL, "context_limit": 8192}
     account = {"username": "router-owner", "password": "test-only router owner password"}
@@ -167,7 +173,15 @@ def run(binary, parent, port):
                              capture_output=True, text=True, timeout=10)
     assert refusal.returncode != 0 and "control socket path is too long" in refusal.stderr
     assert not long_state.exists(), "setup must reject a long path before creating credentials"
-    cli("init", state)
+    victim = parent / "unrelated"
+    victim.mkdir(mode=0o700)
+    state.parent.symlink_to(victim)
+    refused = subprocess.run([binary, "setup", "init"], env=status_env,
+                             capture_output=True, timeout=10)
+    assert refused.returncode != 0 and not list(victim.iterdir())
+    state.parent.unlink()
+    subprocess.run([binary, "setup", "init"], env=status_env, check=True, capture_output=True, timeout=10)
+    assert (home / ".soulsteads").stat().st_mode & 0o777 == 0o700
     config = state / "config.yaml"
     assert config.is_file(), "setup init must generate the normal config.yaml"
     initial_policy = config.read_bytes()
@@ -189,8 +203,12 @@ def run(binary, parent, port):
         assert refusal.returncode != 0 and "control socket path is too long" in refusal.stderr
         assert "policy activated" not in refusal.stdout
     assert long_config.read_bytes() == initial_policy
-    with start(binary, state, onboarding=False):
+    with start(binary, state, onboarding=False, termination=signal.SIGTERM):
         assert manage(FORM, endpoint)[0] == 404
+        status = subprocess.run([binary, "status", "--json"], env=status_env,
+                                capture_output=True, text=True, timeout=10)
+        assert status.returncode == 0, status.stderr
+        assert json.loads(status.stdout)
     with start(binary, state):
         assert catalog(key) == []
         assert request(4011, "/v1/models")[0] == 401
@@ -291,8 +309,11 @@ def run(binary, parent, port):
                 if writer.poll() is None:
                     writer.kill()
                     writer.wait(timeout=5)
+    # An explicit setup directory is not the default service policy. Select
+    # that exact initialized config while keeping the unit location independent.
     preview = subprocess.run([binary, "service", "install", "--user", "--dry-run"],
-                             env=dict(os.environ, XDG_CONFIG_HOME=str(parent)),
+                             env=dict(status_env, XDG_CONFIG_HOME=str(parent),
+                                      SOULSTEADS_ROUTER_CONFIG=str(config)),
                              capture_output=True, text=True, timeout=10, check=True).stdout
     assert str(state / "config.yaml") in preview and "setup start" not in preview
     with start(binary, state):

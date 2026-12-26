@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Read this before changing route selection, capacity accounting or streaming. It explains which part of the system owns the policy and which parts own request delivery.
+
+**On this page:** [Dispatch modes and configuration authority](#dispatch-modes-and-configuration-authority) · [Managed request and stream lifecycle](#managed-request-and-stream-lifecycle)
+
 Soulsteads Model Router is an authenticated OpenAI-compatible gateway in front of separately operated inference servers. It exposes configured aliases, evaluates requests against the selected alias and credential, and forwards eligible work to configured upstream routes. It does not host models, load them, or own the underlying inference servers and their global capacity.
 
 ## Dispatch modes and configuration authority

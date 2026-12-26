@@ -2,6 +2,8 @@
 
 [Back to the project overview](../README.md)
 
+Choose the [released setup path](SETUP.md#quickstart-with-a-release-binary) if you already run an inference server, or [start with an empty catalog](FIRST-RUN.md) using a current source build. Neither path installs model servers. Check the [compatibility reference](COMPATIBILITY.md) before migrating clients.
+
 ## What you can do
 
 ### Model Router and Gateway have different jobs

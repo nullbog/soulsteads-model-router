@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use this guide to design a policy for choosing among model aliases. Start with an explicit rule or shadow-mode explanation; grant only the eligible routes and validate the exact backend before activating a live policy.
+
+**On this page:** [Selection order](#selection-order) · [Example](#example) · [Text conditions](#text-conditions) · [Shadow mode](#shadow-mode) · [Decision-model contract](#decision-model-contract) · [Session pins (memory only)](#session-pins-memory-only) · [Visibility and operations](#visibility-and-operations) · [Offline selection explanation and fixtures](#offline-selection-explanation-and-fixtures) · [Choosing cloud versus local: recommended qualification](#choosing-cloud-versus-local-recommended-qualification) · [External decision models](#external-decision-models)
+
 Routing policies add **virtual model aliases** in front of existing managed local,
 Codex, and Copilot aliases. Existing aliases are unchanged when
 `routing_policies` is omitted. Policies do not host models or grant permissions.
@@ -101,16 +105,14 @@ compiles the condition once when configuration is deserialized, with 64 KiB
 compiled-program and DFA cache limits. `case_sensitive` sets the engine's initial
 case mode; supported inline regex flags can override it within a pattern.
 
-For Chat, extraction uses the last `role: user` message. For Responses, a string
-`input` is user text; array input uses the last user message (`type: message` or
-omitted). String content is used directly; `text`/`input_text` parts are joined
-with newlines. Images and other parts in that turn are ignored for text matching.
-Earlier user turns, system/assistant/tool content, function outputs and opaque
-reasoning never supply matching text. A latest user turn without textual content
-is a predicate non-match, even if an earlier turn had text. It does not reject a
-request globally or remove supported history. Existing full-body shape and byte
-conditions still inspect the full normalized inspection shape and original
-inbound byte count respectively.
+| Input | Text used for matching |
+| --- | --- |
+| Chat | Last `role: user` message |
+| Responses string `input` | That string |
+| Responses array `input` | Last user message (`type: message` or omitted) |
+| Message content | String content directly, or `text`/`input_text` parts joined with newlines; images and other parts are ignored. |
+
+Earlier user turns, system/assistant/tool content, function outputs and opaque reasoning never supply matching text. A latest user turn without textual content is a predicate non-match even if an earlier turn had text. It does not reject the request globally or remove supported history. Full-body shape and byte conditions still inspect the full normalized inspection shape and original inbound byte count respectively.
 
 ## Shadow mode
 
@@ -160,16 +162,12 @@ A judge choice outside the filtered list is invalid, even if the alias is
 otherwise authorized. A single remaining candidate still goes through the
 configured judge; failures do not become a fallback or bypass.
 
-The judge is a managed **local** chat alias, including a qualified local Headroom
-adapter; native cloud, passthrough and embedding judges are not accepted. Its
-request is nonstreaming and tool-less, with an output cap of 128 tokens. It
-receives a fixed selector instruction, the optional operator guidance and the
-serialized **normalized inspection copy** as untrusted task data. This copy merges
-one level of `extra_body` and applies the managed thinking rewrite. Generation
-dispatch preserves the original body except for the selected model, then applies
-the selected provider's existing projection once. No caller headers or client
-credentials are included. The serialized inspection copy must fit within 32 KiB; larger
-unmatched requests are rejected rather than silently truncated or exported.
+**Managed local judge requirements:**
+
+- The judge is a managed local chat alias, including a qualified local Headroom adapter. Native cloud, passthrough and embedding judges are not accepted.
+- It receives a nonstreaming, tool-less request with a 128-token output cap: fixed selector instruction, optional operator guidance and serialized normalized inspection copy as untrusted task data.
+- The inspection copy merges one `extra_body` level and applies the managed thinking rewrite. It must fit within 32 KiB. Larger unmatched requests are rejected, not silently truncated or exported. No caller headers or client credentials are included.
+- Generation dispatch preserves the original body except for the selected model, then applies that provider's existing projection once.
 
 The judge must return exactly one JSON object as its assistant content:
 
@@ -210,16 +208,15 @@ fallback.
 
 ## Session pins (memory only)
 
-For an `active` policy the router remembers, in process memory only, which target it
-placed a conversation on, **but only for conversations that carry an explicit client
-session identity**: `prompt_cache_key`, else `client_metadata.session_id`/`thread_id`
-(the Codex CLI sends these). Identity is never derived from conversation content, so
-two conversations share a pin only if the client says they are the same. The pin is
-scoped to the authenticated credential and the requested policy alias, bounded (4096
-pins in total, at most 512 per credential; a credential at its cap evicts only its own
-oldest pin) and expires 4 hours after last use. Nothing is written to disk and a restart
-loses every pin. The first placement wins: a pin is never overwritten by a later
-decision for the same identity until it expires, is evicted, or the router restarts.
+For an `active` policy, the router remembers a conversation's target in process memory only if it has an explicit client session identity. These pins have a deliberately limited scope:
+
+| Property | Contract |
+| --- | --- |
+| Identity | `prompt_cache_key`, otherwise `client_metadata.session_id`/`thread_id` (sent by Codex CLI). Never derived from conversation content. |
+| Scope | Authenticated credential and requested policy alias. Two conversations share a pin only if the client identifies them as the same. |
+| Limits | 4,096 pins total; 512 per credential. A credential at capacity evicts only its own oldest pin. |
+| Lifetime | Four hours after last use; no disk writes; all pins are lost on restart. |
+| Placement | The first target wins. Later decisions do not overwrite it until expiry, eviction or restart. |
 
 Order of handling for a request to a policy alias:
 

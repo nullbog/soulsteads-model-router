@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Choose the test matching your change before opening a PR. Distinguish a compiled check from a real HTTP fixture and a verified release package.
+
+**On this page:** [Default checks](#default-checks) · [Operator dashboard](#operator-dashboard) · [Real HTTP fixture processes](#real-http-fixture-processes) · [Explicit audit checks and synthetic benchmarks](#explicit-audit-checks-and-synthetic-benchmarks) · [Integration-test prerequisites](#integration-test-prerequisites) · [GitHub release builds](#github-release-builds) · [Before publishing](#before-publishing)
+
 ## Default checks
 
 ```sh
