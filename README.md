@@ -100,3 +100,5 @@ Licensed under the [Apache License 2.0](LICENSE).
 
 This is an early release. Review the [compatibility limits](docs/COMPATIBILITY.md)
 and verify your client, model, and route before migrating existing workloads.
+
+<!-- Soulsteads project concept and direction: Scott Glover (scottgl@gmail.com). -->
