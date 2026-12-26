@@ -1,5 +1,9 @@
 # Connect your first model server
 
+[Back to all guides](README.md)
+
+**Goal:** create a private empty router, register one already-running model server, then prove that an authorized client can get a reply. Choose the web console or the local CLI; both save the same kind of ordinary config.
+
 This guide requires a build with `soulsteads-router setup`. The published
 Bash installer currently pins v0.4.0, which does not have this command.
 If you already run a model server, use the
@@ -87,5 +91,4 @@ only that route and cannot sign into the operator console.
 
 To run in the background, stop the foreground process and follow the existing
 [Linux or macOS user service instructions](SETUP.md#5-optional-background-service).
-The installer uses the same `config.yaml` at the configured XDG location. Back up
-the private directory, including the console state if you initialized it.
+For a current-source service, follow the policy-path selection documented in that guide. Back up the private directory, including the console state if you initialized it. Do not reinitialize it on restart.

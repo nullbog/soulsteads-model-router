@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use this page when the router is running and you need to answer three questions: Is the backend healthy? Why did a request wait or fail? Can a policy change be applied safely?
+
+**On this page:** [Inspect live status](#inspect-live-status) · [Interpret health and traffic](#interpret-health-and-traffic) · [Backend telemetry](#backend-telemetry) · [Request deadlines](#request-deadlines) · [Reload policy or restart safely](#reload-policy-or-restart-safely)
+
 Use this guide after the [setup walkthrough](SETUP.md) succeeds. Commands assume
 `soulsteads-router` is on `PATH`; otherwise use `target/release/soulsteads-router` from the checkout.
 Set `CONFIG` to the policy used by the **running** listener, not an example or an
@@ -45,45 +49,34 @@ on a separate loopback port. The Tailnet inference listener does not serve a web
 UI. If the account console is disabled, a loopback-bound inference listener still
 serves the legacy dashboard, which reads `/status` with an operator bearer key.
 
-The dashboard is read-only by default. Refresh always fetches status only. A
-separately enabled [operator session](OPERATOR-CONSOLE.md#review-and-activate-staged-routing-changes)
-can activate routing changes already staged on the host. Route triage
-adds search by route/model/state, eligibility filters, per-route capacity and
-probe drill-down, and a **Download redacted diagnostics** action. Search **Model
-aliases** to see a static alias's endpoint, context limit, route priorities, and
-fallback-only routes. This is the active policy catalog, not a client's grants.
-Route details show available native backend telemetry separately from the router's
-admission limits. Partial and stale samples are labelled; stale measurements are
-not presented as current capacity. The eligibility
-filter is a snapshot estimate: it treats an enabled route with `state=serving`, a
-present model, and `active < limit` as eligible, and marks `active >= limit` as at
-capacity. It does not reserve a slot, account for every affinity/physical-backend
-interaction, or guarantee that the next request will select that route.
+The dashboard is read-only by default. Refresh always fetches status only. A separately enabled [operator session](OPERATOR-CONSOLE.md#review-and-activate-staged-routing-changes) can activate routing changes already staged on the host.
 
-**Endpoint routing policies** render the active routing-policy catalog: per-policy
-mode, version, and policy identity; ordered rules with their predicates in evaluation
-order; the decision model, its bounded targets and timeout, and the default target.
-Each target is expanded to the concrete endpoints it can actually reach — entries
-enabled in both the alias and the route catalog — and health dots are joined from
-the same status snapshot. A per-credential table shows which credentials hold the
-policy alias, so visibility stays distinct from authority. The **Preview rule
-evaluation** control evaluates only the deterministic predicates locally in the page:
-the router is not contacted, and a user-text predicate is reported as decided
-server-side (only keyword counts or regex presence are shown, never the pattern).
-Decision prompts are exposed only as their SHA-256 identity. The redacted
-diagnostics download is unchanged and still omits all policy content.
+| To answer… | Use this view |
+| --- | --- |
+| Which route needs attention? | Search by route/model/state, apply eligibility filters, and inspect capacity or probe details. |
+| What is behind an alias? | Search **Model aliases** for its endpoint, context limit, route priorities and fallback-only routes. This is the active policy catalog, not client grants. |
+| Is a backend's reported capacity current? | Open its route details. Native backend telemetry is separate from router admission limits; partial and stale samples are labelled. |
+| What can I share? | Select **Download redacted diagnostics** and review the result before sharing. |
 
-The download is built from an explicit allowlist: generic route labels, health and
-eligibility states, model-presence booleans, active/limit counts, and bounded probe
-stage/outcome/status/latency/age values. It omits route names, model names, endpoint
-URLs, physical-route identifiers, credential details, aliases, policy identities,
-server telemetry, and usage counters. The raw authenticated `/status` response is
-more sensitive than this projection: `src/status.rs::status_payload` includes
-endpoint/route metadata, credential identities and aliases, policy identity, and
-other operator context. Do not share the raw response. Review even the redacted
-download before external sharing because health, capacity, and probe timings remain
-operational data. Authentication or refresh failure clears the in-memory key and
-loaded status; signing out does the same.
+The eligibility filter is a snapshot estimate. An enabled route with `state=serving`, a present model and `active < limit` is marked eligible; `active >= limit` means at capacity. It does not reserve a slot, account for every affinity/physical-backend interaction or guarantee the next request will select that route.
+
+In **Endpoint routing policies**, inspect the active catalog:
+
+- **Policy summary:** mode, version and identity; ordered rules and predicates in evaluation order; decision model, bounded targets, timeout and default target.
+- **Reachable endpoints:** each target expands to concrete entries enabled in both the alias and route catalogs. Health dots use the same status snapshot.
+- **Authority:** the credential table lists who holds the policy alias. Visibility is distinct from authority.
+- **Preview:** **Preview rule evaluation** evaluates deterministic predicates locally in the page without contacting the router. A user-text predicate is decided server-side; only keyword counts or regex presence are shown, never the pattern. Decision prompts are represented only by SHA-256 identity.
+
+Redacted diagnostics still omit all policy content.
+
+Before sharing diagnostics, distinguish the redacted file from the authenticated status snapshot.
+
+| Output | Includes | Excludes or restrictions |
+| --- | --- | --- |
+| Redacted download | Generic route labels, health and eligibility states, model-presence booleans, active/limit counts, bounded probe stage/outcome/status/latency/age | Route/model names, endpoint URLs, physical-route IDs, credentials, aliases, policy identities, server telemetry, usage counters |
+| Authenticated `/status` | Endpoint/route metadata, credential identities and aliases, policy identity and other operator context (`src/status.rs::status_payload`) | More sensitive than the redacted file; do not share the raw response. |
+
+Review even the redacted download before external sharing because health, capacity and probe timings remain operational data. Authentication or refresh failure clears the in-memory key and loaded status; signing out does the same.
 
 Route attempt counters and traffic shares remain attempts rather than unique client
 requests; unavailable source fields remain unavailable rather than being displayed

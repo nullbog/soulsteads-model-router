@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use observed results as a starting point for your own qualification, not as a list of automatically supported models. Record the exact SDK, model, endpoint and route you actually tested.
+
+**On this page:** [Qualify a Qwen4 tool route without executing tools](#qualify-a-qwen4-tool-route-without-executing-tools) · [Repeat a bounded client check](#repeat-a-bounded-client-check) · [Limits to verify before switching traffic](#limits-to-verify-before-switching-traffic)
+
 These are bounded development observations, not certification of every model or
 client. Recheck the exact deployment using [setup](SETUP.md) and
 [development checks](DEVELOPMENT.md). The gateway never treats this table as an

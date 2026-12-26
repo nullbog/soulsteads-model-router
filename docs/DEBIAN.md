@@ -2,6 +2,8 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use this page to build and verify a native Debian package. Installing the binary is separate from creating a policy or starting a system service.
+
 Build an amd64 or arm64 `.deb` from a native Git checkout on Debian 13 or Ubuntu 24.04. Install
 `build-essential`, `binutils`, `pkg-config`, `cmake`, `libssl-dev`, `dpkg`,
 `python3` (3.11 or newer), and Rust 1.100.0 via `rustup`.

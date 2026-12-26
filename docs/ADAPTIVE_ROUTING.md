@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use the scorecard to evaluate already-reviewed outcomes for one workload and model version. It can inform a future policy proposal; it does not change or authorize a running router.
+
+**On this page:** [Why start here?](#why-start-here) · [Run the offline evaluator](#run-the-offline-evaluator) · [Isolation and counting](#isolation-and-counting) · [Safety boundary](#safety-boundary) · [Subsequent phases—not implemented by the scorecard](#subsequent-phasesnot-implemented-by-the-scorecard)
+
 The first adaptive-routing building block is an **offline outcome scorecard**.
 It evaluates operator-supplied, reviewed results for exact model/backend versions.
 It does not train a model, change a running router, grant cloud access, replay

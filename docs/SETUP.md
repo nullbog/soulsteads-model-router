@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+**Goal:** prove that one authorized client can make a real inference request through one configured backend. Choose the released installer if you already have an upstream server; use the source build for newer onboarding and service options.
+
+**On this page:** [Quickstart with a release binary](#quickstart-with-a-release-binary) · [Sign in to the optional web dashboard](#sign-in-to-the-optional-web-dashboard) · [1. Build](#1-build) · [2. Prepare a private policy and credential](#2-prepare-a-private-policy-and-credential) · [3. Validate and start](#3-validate-and-start) · [4. Check from another terminal](#4-check-from-another-terminal) · [5. Optional background service](#5-optional-background-service)
+
 This guide starts a text-only gateway in the foreground. It does not install a
 model server, migrate an existing client, or replace another gateway.
 

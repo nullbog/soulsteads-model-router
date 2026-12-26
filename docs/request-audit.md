@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use audit output to trace decisions and measure request delivery without capturing prompts or credentials. Start with privacy and identity before exporting an offline report.
+
+**On this page:** [Privacy and identity](#privacy-and-identity) · [Events and fields](#events-and-fields) · [Output, limits, and coverage](#output-limits-and-coverage) · [Run the report](#run-the-report)
+
 Request audit records explain routing decisions and request delivery. Audit events use the existing structured tracing JSON output; they do not change routing, retry, deadline, concurrency, or admission behavior. The worker writes records to stdout. Under the optional user service, the systemd journal supplies retention and rotation; foreground runs need their own stdout capture. Audit adds no service, durable store, or dedicated file/database/network I/O on the inference path.
 
 ## Privacy and identity

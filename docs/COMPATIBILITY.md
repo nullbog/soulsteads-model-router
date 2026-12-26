@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Check this reference before moving an existing client or registering a new model. Start with the listener and endpoint, then check the request shape and failure behavior against the exact backend.
+
+**On this page:** [Platform and network](#platform-and-network) · [HTTP endpoints](#http-endpoints) · [Supported request shapes](#supported-request-shapes) · [Context, capacity, and failure behavior](#context-capacity-and-failure-behavior) · [Validate your deployment](#validate-your-deployment)
+
 Soulsteads Model Router exposes an OpenAI-compatible subset, not every OpenAI
 feature. Capabilities belong to the exact backend model, server version, and
 endpoint you have tested. A shared model-family name or a successful

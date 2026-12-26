@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use a server-issued request ID to connect a client-visible outcome to the matching structured records. This guide is about correlation, not access or authentication.
+
+**On this page:** [Request lifecycle events](#request-lifecycle-events) · [Verify correlation behavior](#verify-correlation-behavior)
+
 Soulsteads Router generates a fresh opaque 128-bit ID for each incoming HTTP request. It returns the ID in `X-Request-ID`, replacing any caller-supplied value so arbitrary caller metadata does not become log identity. IDs are correlation metadata, not credentials.
 
 Structured JSON events expose the ID in `span.request_id` (and the request entry of `spans`). Route selection, skips, upstream failures, retries, and successful routing inside the handler share the request span. Body polling is instrumented too, so stream errors after response headers retain the original ID.

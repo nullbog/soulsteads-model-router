@@ -2,6 +2,10 @@
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+**Goal:** build one private Router container, mount a reviewed policy/key, then retain the state across restarts. An inference server still needs to be running separately.
+
+**On this page:** [Prepare a private policy and key](#prepare-a-private-policy-and-key) · [Run the router](#run-the-router) · [Retain state and provenance](#retain-state-and-provenance)
+
 Build a Linux image from this repository with Docker or Podman. Run these
 commands from the root of a Git checkout that contains `Dockerfile`. You need
 a running container engine and network access for the public build dependencies.

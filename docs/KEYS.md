@@ -6,6 +6,10 @@ For a new Linux system service, put the mutable verifier store under
 
 **[Model Router](../README.md)**  /  [All guides](README.md)
 
+Use the key manager when you want to issue one workload's credential, reduce its access, rotate it, revoke it or restore its verifier store without putting raw keys in policy. It is a local administrator operation, not a web credential endpoint.
+
+**On this page:** [Give one workload access to one model](#give-one-workload-access-to-one-model) · [Route-policy reload is separate](#route-policy-reload-is-separate)
+
 `soulsteads-router keys` is a local administrator CLI. It has no HTTP route. A Soulsteads Router
 policy can set `key_store: /absolute/path/to/keys.sqlite3` and omit
 `credentials` to authenticate inference requests against an in-memory
@@ -53,20 +57,13 @@ soulsteads-router keys restore "${STORE}.backup" "${STORE}.restored"
 }
 ```
 
-Rotation caps old active key versions to the requested overlap, at most one
-hour. Explicitly revoke an old prefix after client migration. `backup` and
-`restore` create new files and refuse to overwrite an existing store. The
-inference request path performs bounded Argon2 verification on blocking
-workers and never reads SQLite. The process reloads verifier snapshots every
-second and immediately on a CLI lifecycle change. The CLI receives `ok` only
-after the running service swaps the authorization state, so issue, rotation,
-and revocation are effective when a successful command returns. The swap also
-allocates rate and class capacity for a newly issued policy. When the listener
-is running, `issue` validates the proposed store against its active routing
-policy before committing. A rejected policy changes neither the store nor
-existing access. Offline issuance checks policy shape and expiry; startup
-still checks compatibility against the configured routes. A corrupt store or
-an independently written invalid policy still closes authentication.
+| Lifecycle action | What it changes |
+| --- | --- |
+| Rotate | Caps old active versions to the requested overlap, at most one hour. Explicitly revoke an old prefix after client migration. |
+| Backup / restore | Creates new files; refuses to overwrite an existing store. |
+| Issue | With the listener running, validates the proposed store against active routing policy before committing. Rejection changes neither the store nor existing access. Offline issuance validates policy shape and expiry; startup still checks configured-route compatibility. |
+
+**When does a change take effect?** The inference path verifies Argon2 on bounded blocking workers and never reads SQLite. The process reloads verifier snapshots every second and immediately on a CLI lifecycle change. The CLI receives `ok` only after the running service swaps authorization state, including rate/class capacity for a newly issued policy. Issue, rotation and revocation are therefore effective when a successful command returns. A corrupt store or independently written invalid policy still closes authentication.
 
 A missing control socket blocks issuance while the listener owns the store.
 If the listener cannot acknowledge a submitted operation, the transaction may
