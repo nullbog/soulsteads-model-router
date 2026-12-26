@@ -15,11 +15,11 @@ Set `SOULSTEADS_ROUTER_DASHBOARD_AUTH` to `key`, `password`, or `both` (default)
 ## Browser onboarding
 
 1. Open `/dashboard` at the configured console origin and enter the **One-time enrollment code**.
-2. Choose a sign-in method. For key onboarding, the browser generates the key locally; save it in your password manager.
-3. Select **I saved my key**. Only then does the browser send a verifier to the router. The plaintext key never reaches the router during setup.
-4. Sign in with the key or configured username/password to receive a browser session. The enrollment code cannot sign in, and the operator key cannot authorize inference.
+2. Choose a sign-in method. If you choose **Username and password**, enter those credentials and select **Create account**. This completes password-only setup; there is no key confirmation.
+3. If you choose **Operator key** or **Key and password**, select **Complete setup**. The browser generates the operator key locally. Save it in your password manager, then select **I saved my key**. Only then does the browser send a verifier to the router. The plaintext key never reaches the router during setup.
+4. Sign in using your chosen key or username/password to receive a browser session. The enrollment code cannot sign in, and the operator key cannot authorize inference.
 
-**If interrupted:** before confirmation, start again with the same enrollment code. If the response is lost after confirmation, reload. If setup completed, sign in with the key you saved. The key can also authenticate a read-only console `/dashboard/status` request using an `Authorization: Bearer` header.
+**If interrupted:** before key confirmation, start again with the same enrollment code. If the response is lost after password creation or key confirmation, reload to check whether setup completed. If it did, sign in with the credential you created. The key can also authenticate a read-only console `/dashboard/status` request using an `Authorization: Bearer` header.
 
 ## CLI onboarding without a browser
 
