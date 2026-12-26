@@ -694,16 +694,18 @@ fn select_test_route(
 ) -> Option<(usize, OwnedSemaphorePermit)> {
     select_route(
         runtime,
-        "qwen38",
-        &runtime.policy.config.aliases["qwen38"],
-        false,
-        100,
-        RequestCapabilities::default(),
-        &[],
-        key,
-        &[],
-        false,
-        None,
+        RouteSelection {
+            alias_name: "qwen38",
+            alias: &runtime.policy.config.aliases["qwen38"],
+            stream: false,
+            required_context: 100,
+            needs: RequestCapabilities::default(),
+            excluded: &[],
+            affinity_key: key,
+            allowed_routes: &[],
+            cloud_allowed: false,
+            queue_window: None,
+        },
     )
     .map(|selected| (selected.idx, selected.permit))
 }

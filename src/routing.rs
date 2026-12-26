@@ -283,19 +283,35 @@ pub(super) fn cloud_route_permitted(
     kind != config::RouteKind::Cloud || (cloud_allowed && !allowed_routes.is_empty())
 }
 
+pub(super) struct RouteSelection<'a> {
+    pub(super) alias_name: &'a str,
+    pub(super) alias: &'a config::Alias,
+    pub(super) stream: bool,
+    pub(super) required_context: u32,
+    pub(super) needs: RequestCapabilities,
+    pub(super) excluded: &'a [usize],
+    pub(super) affinity_key: Option<&'a [u8; 32]>,
+    pub(super) allowed_routes: &'a [String],
+    pub(super) cloud_allowed: bool,
+    pub(super) queue_window: Option<(Instant, Duration)>,
+}
+
 pub(super) fn select_route(
     runtime: &Runtime,
-    alias_name: &str,
-    alias: &config::Alias,
-    stream: bool,
-    required_context: u32,
-    needs: RequestCapabilities,
-    excluded: &[usize],
-    affinity_key: Option<&[u8; 32]>,
-    allowed_routes: &[String],
-    cloud_allowed: bool,
-    queue_window: Option<(Instant, Duration)>,
+    request: RouteSelection<'_>,
 ) -> Option<SelectedRoute> {
+    let RouteSelection {
+        alias_name,
+        alias,
+        stream,
+        required_context,
+        needs,
+        excluded,
+        affinity_key,
+        allowed_routes,
+        cloud_allowed,
+        queue_window,
+    } = request;
     // Check within the selection lock and again after obtaining a permit:
     // executor delay or lock contention must not admit expired queued work.
     let queue_expired = || queue_window.is_some_and(|(since, wait)| since.elapsed() >= wait);

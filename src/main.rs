@@ -755,7 +755,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         adaptive::run_cli(&args[1..])?;
         return Ok(());
     }
-    let result = tokio::runtime::Builder::new_multi_thread()
+    tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?
         .block_on(async {
@@ -764,8 +764,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // batch provider drains. Shutdown must finish before it is dropped.
             otel::shutdown().await;
             result
-        });
-    result
+        })
 }
 // Install signal handlers once and share the same completed future across
 // inference, browser console and optional local issuer. A late-polled

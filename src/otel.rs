@@ -39,10 +39,10 @@ static PROVIDER: std::sync::OnceLock<opentelemetry_sdk::trace::SdkTracerProvider
 /// Flushes and stops the span exporter. Call once, as the process exits.
 #[cfg(feature = "otel")]
 pub(crate) async fn shutdown() {
-    if let Some(provider) = PROVIDER.get() {
-        if !shutdown_provider(provider.clone()).await {
-            eprintln!("OpenTelemetry shutdown did not flush cleanly");
-        }
+    if let Some(provider) = PROVIDER.get()
+        && !shutdown_provider(provider.clone()).await
+    {
+        eprintln!("OpenTelemetry shutdown did not flush cleanly");
     }
 }
 

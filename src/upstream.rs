@@ -331,16 +331,18 @@ pub(super) async fn forward_validated(
         }
         let selected = match select_route(
             runtime,
-            alias_name,
-            alias,
-            stream,
-            required_context,
-            needs,
-            &tried,
-            affinity,
-            &credential.allowed_routes,
-            credential.cloud_allowed,
-            queue_started.map(|since| (since, queue_wait)),
+            RouteSelection {
+                alias_name,
+                alias,
+                stream,
+                required_context,
+                needs,
+                excluded: &tried,
+                affinity_key: affinity,
+                allowed_routes: &credential.allowed_routes,
+                cloud_allowed: credential.cloud_allowed,
+                queue_window: queue_started.map(|since| (since, queue_wait)),
+            },
         ) {
             Some(candidate) => candidate,
             None => {

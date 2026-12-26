@@ -2751,21 +2751,23 @@ async fn missing_capability_logs_exact_safe_enums_with_request_id() {
         assert!(
             select_route(
                 &runtime,
-                "test",
-                &runtime.policy.config.aliases["test"],
-                false,
-                100,
-                RequestCapabilities {
-                    image: true,
-                    tools: true,
-                    json_object: true,
-                    ..Default::default()
+                RouteSelection {
+                    alias_name: "test",
+                    alias: &runtime.policy.config.aliases["test"],
+                    stream: false,
+                    required_context: 100,
+                    needs: RequestCapabilities {
+                        image: true,
+                        tools: true,
+                        json_object: true,
+                        ..Default::default()
+                    },
+                    excluded: &[],
+                    affinity_key: None,
+                    allowed_routes: &[],
+                    cloud_allowed: false,
+                    queue_window: None,
                 },
-                &[],
-                None,
-                &[],
-                false,
-                None,
             )
             .is_none()
         );
